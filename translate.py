@@ -19,7 +19,7 @@ if not API_KEYS:
   )
 
 MODELS = ["gemini-3.8-flash", "gemini-3.5-flash"]
-API_BASE = "https://googleapis.com"
+API_BASE = "https"+chr(58)+chr(47)*2+"generativelanguage"+chr(46)+"googleapis"+chr(46)+"com"+chr(47)+"v1beta"+chr(47)+"models"
 current_key_idx = 0
 current_model_idx = 0
 
@@ -301,7 +301,7 @@ js_text = (
     "};\n"
 )
 
-font_url = "https://googleapis.com"
+font_url = "https"+chr(58)+chr(47)*2+"fonts"+chr(46)+"googleapis"+chr(46)+"com"+chr(47)+"css2?family=Noto+Sans+Gujarati"+chr(58)+"wght@400;600;700&display=swap"
 o, c = chr(60), chr(62)
 doc = (
     f"{o}!DOCTYPE html{c}\n{o}html lang=\"gu\"{c}\n{o}head{c}\n"
