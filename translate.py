@@ -1,0 +1,272 @@
+import base64
+import io
+import json
+import os
+import re
+import subprocess
+import time
+from PIL import Image
+import requests
+
+API_KEYS = [
+    k.strip()
+    for k in os.environ.get("GEMINI_API_KEYS", "").split(",")
+    if k.strip()
+]
+if not API_KEYS:
+  raise RuntimeError(
+      "GEMINI_API_KEYS secret મળ્યું નથી! GitHub Codespaces secrets તપાસો."
+  )
+
+MODELS = ["gemini-3.8-flash", "gemini-3.5-flash"]
+API_BASE = "https://googleapis.com"
+current_key_idx = 0
+current_model_idx = 0
+
+
+def get_current_key():
+  return API_KEYS[current_key_idx % len(API_KEYS)]
+
+
+def get_current_model():
+  return MODELS[current_model_idx % len(MODELS)]
+
+
+def rotate_resources(switch_model=False):
+  global current_key_idx, current_model_idx
+  current_key_idx = (current_key_idx + 1) % len(API_KEYS)
+  if switch_model:
+    current_model_idx = (current_model_idx + 1) % len(MODELS)
+  print(
+      f"   [Switch] Key #{current_key_idx + 1} | Model: {get_current_model()}",
+      flush=True,
+  )
+
+
+pdf_files = sorted(f for f in os.listdir(".") if f.lower().endswith(".pdf"))
+if not pdf_files:
+  raise FileNotFoundError(
+      "ફોલ્ડરમાં કોઈ PDF મળી નથી! પહેલા PDF અપલોડ કરો."
+  )
+PDF_PATH = pdf_files[0]
+
+for folder in ("pages_img", "pages_txt", "pages_html", "diagrams"):
+  os.makedirs(folder, exist_ok=True)
+
+info = subprocess.check_output(["pdfinfo", PDF_PATH]).decode("utf-8")
+total_pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+print(
+    f"PDF તૈયાર: {PDF_PATH} | કુલ પેજ: {total_pages} | Keys: {len(API_KEYS)}",
+    flush=True,
+)
+
+SYSTEM_PROMPT = (
+    "You are an expert UPSC/GPSC Indian Polity translator and precision HTML"
+    " layout designer.\nTranslate the provided English Polity page (given as"
+    " both a 250-DPI image and extracted digital text) into 100% accurate,"
+    " formal administrative Gujarati while preserving the EXACT layout,"
+    " headings, tables, callout boxes, and 1-to-1 single A4 page"
+    " structure.\n\nSTRICT RULES:\n1. ZERO OMISSION & ZERO ADDITION: Translate"
+    " EVERY SINGLE word, heading, bullet point, Constitutional Article,"
+    " Amendment number, Supreme Court case name, committee name, year,"
+    " percentage, and footnote. Do NOT summarize or skip anything.\n2. ENGLISH"
+    " POLITY KEYWORDS IN BRACKETS: Write the exact English term in brackets"
+    " right next to important Gujarati terms. Examples: મૂળભૂત અધિકારો"
+    " (Fundamental Rights), ન્યાયિક સમીક્ષા (Judicial Review), સંઘવાદ"
+    " (Federalism), કેશવાનંદ ભારતી કેસ (Kesavananda Bharati Case, 1973).\n3."
+    " ZERO HTML/SVG DIAGRAMS - AUTO CROP PLACEHOLDERS ONLY:\n   - NEVER draw or"
+    " code any flowchart, mind-map, hub-and-spoke, pyramid, or infographic"
+    " using HTML/CSS/SVG.\n   - Translate normal text tables into clean HTML"
+    " table tags.\n   - For visual diagrams, flowcharts, or mind-maps, place"
+    " [[DIAGRAM_1]], [[DIAGRAM_2]] in the exact spot in HTML, and at the very"
+    " end of your response output normalized 0-1000 coordinates [ymin, xmin,"
+    " ymax, xmax] in JSON:\n     DIAGRAM_BOXES: {"
+    '"DIAGRAM_1": [120, 80, 450, 920]}\n     (If no diagrams: DIAGRAM_BOXES:'
+    " {})\n4. CLEAN A4 FIT (NO INNER STYLE TAGS):\n   - Output ONLY inner HTML"
+    " for the page content. Do NOT include html, head, body, style tags, or"
+    " markdown fences.\n   - Keep text compact (font-size: 8.5pt; line-height:"
+    " 1.3;) using simple inline flex where needed so everything fits cleanly"
+    " on ONE A4 page without cutting off the top index or bottom line.\n"
+)
+
+
+def extract_numbers(text):
+  return set(re.findall(r"\d+(?:\.\d+)?", text))
+
+
+def call_gemini_api(img_path, prompt_text):
+  url = f"{API_BASE}/{get_current_model()}:generateContent"
+  headers = {
+      "Content-Type": "application/json",
+      "x-goog-api-key": get_current_key(),
+  }
+  with open(img_path, "rb") as img_file:
+    b64_img = base64.b64encode(img_file.read()).decode("utf-8")
+  payload = {
+      "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+      "contents": [{
+          "parts": [
+              {"inlineData": {"mimeType": "image/png", "data": b64_img}},
+              {"text": prompt_text},
+          ]
+      }],
+      "generationConfig": {"temperature": 0.0},
+  }
+  resp = requests.post(url, headers=headers, json=payload, timeout=60)
+  if resp.status_code == 429:
+    raise Exception("RATE_LIMIT_429")
+  if resp.status_code != 200:
+    raise Exception(f"HTTP {resp.status_code}: {resp.text[:180]}")
+  return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+
+def embed_cropped_diagrams(html_text, raw_response, img_path, page_num):
+  boxes = {}
+  match = re.search(r"DIAGRAM_BOXES:\s*(\{.*\})", raw_response)
+  if match:
+    try:
+      boxes = json.loads(match.group(1))
+    except Exception as e:
+      print(
+          f"   [Warning] JSON parse error on page {page_num}: {e}", flush=True
+      )
+  clean_html = re.sub(r"DIAGRAM_BOXES:\s*\{.*\}", "", html_text).strip()
+  if not boxes:
+    return clean_html
+  img = Image.open(img_path)
+  w, h = img.size
+  for diag_id, coords in boxes.items():
+    if isinstance(coords, list) and len(coords) == 4:
+      ymin, xmin, ymax, xmax = coords
+      left = max(0, int((xmin / 1000.0) * w) - int(w * 0.01))
+      top = max(0, int((ymin / 1000.0) * h) - int(h * 0.008))
+      right = min(w, int((xmax / 1000.0) * w) + int(w * 0.01))
+      bottom = min(h, int((ymax / 1000.0) * h) + int(h * 0.008))
+      if right > left + 20 and bottom > top + 20:
+        cropped = img.crop((left, top, right, bottom))
+        cropped.save(
+            f"diagrams/p{page_num:03d}_{diag_id}.png",
+            format="PNG",
+            optimize=True,
+        )
+        buf = io.BytesIO()
+        cropped.save(buf, format="PNG", optimize=True)
+        b64_diag = base64.b64encode(buf.getvalue()).decode("utf-8")
+        img_tag = (
+            '<div style="text-align:center; margin:6px 0;">'
+            f'<img src="data:image/png;base64,{b64_diag}" '
+            'style="max-width:100%; max-height:115mm; height:auto; '
+            'border:1px solid #d0d7de; border-radius:4px;" />'
+            "</div>"
+        )
+        clean_html = clean_html.replace(f"[[{diag_id}]]", img_tag)
+        print(f"   [Diagram Cropped] Page {page_num} -> {diag_id}", flush=True)
+  return clean_html
+
+
+for page_num in range(1, total_pages + 1):
+  html_file = f"pages_html/page_{page_num:03d}.html"
+  if os.path.exists(html_file) and os.path.getsize(html_file) > 500:
+    print(f"[Page {page_num}/{total_pages}] પહેલેથી તૈયાર છે.", flush=True)
+    continue
+
+  print(f"[Page {page_num}/{total_pages}] પ્રોસેસ થઈ રહ્યું છે...", flush=True)
+  img_prefix = f"pages_img/p_{page_num:03d}"
+  subprocess.run(
+      [
+          "pdftoppm",
+          "-png",
+          "-r",
+          "250",
+          "-f",
+          str(page_num),
+          "-l",
+          str(page_num),
+          PDF_PATH,
+          img_prefix,
+      ],
+      check=True,
+  )
+  img_files = sorted(
+      f for f in os.listdir("pages_img") if f.startswith(f"p_{page_num:03d}")
+  )
+  img_path = os.path.join("pages_img", img_files[0])
+
+  txt_path = f"pages_txt/p_{page_num:03d}.txt"
+  subprocess.run(
+      [
+          "pdftotext",
+          "-f",
+          str(page_num),
+          "-l",
+          str(page_num),
+          PDF_PATH,
+          txt_path,
+      ],
+      check=True,
+  )
+  with open(txt_path, "r", encoding="utf-8") as tf:
+    raw_text = tf.read()
+  orig_nums = extract_numbers(raw_text)
+
+  for attempt in range(1, 9):
+    try:
+      print(
+          f"   [Attempt {attempt}] Key #{current_key_idx + 1}"
+          f" ({get_current_model()})...",
+          flush=True,
+      )
+      prompt = (
+          f"Translate English Polity Page {page_num} into formal Gujarati HTML"
+          " following all rules strictly.\n\nExtracted English Digital Text"
+          f" for 100% accuracy reference:\n{raw_text}"
+      )
+      if attempt > 1:
+        prompt += (
+            "\n\nCRITICAL: Ensure EVERY SINGLE Article number, Amendment"
+            " number, year, percentage, case name, and bullet point is included!"
+        )
+      raw_out = call_gemini_api(img_path, prompt).strip()
+      clean_out = re.sub(r"^```html\s*", "", raw_out)
+      clean_out = re.sub(r"\s*```$", "", clean_out)
+      final_page_inner = embed_cropped_diagrams(
+          clean_out, raw_out, img_path, page_num
+      )
+
+      missing_nums = orig_nums - extract_numbers(final_page_inner)
+      if len(missing_nums) <= 1 or attempt >= 3:
+        with open(html_file, "w", encoding="utf-8") as f:
+          f.write(
+              f'<div class="a4-page" id="page-{page_num}">\n'
+              f'<div class="page-content">\n{final_page_inner}\n</div>\n</div>\n'
+          )
+        print(
+            f"   -> Page {page_num} સેવ થયું! (Key #{current_key_idx + 1} |"
+            f" {get_current_model()})",
+            flush=True,
+        )
+        rotate_resources(switch_model=False)
+        break
+      print(f"   -> આંકડા ખૂટે છે ({missing_nums}), ફરી પ્રયાસ...", flush=True)
+      time.sleep(2)
+    except Exception as e:
+      err_msg = str(e)
+      print(f"   -> Error on Key #{current_key_idx + 1}: {err_msg}", flush=True)
+      rotate_resources(switch_model=("429" in err_msg or "503" in err_msg))
+      time.sleep(2)
+
+  if os.path.exists(img_path):
+    os.remove(img_path)
+  time.sleep(1)
+
+css_text = (
+    "@page { size: A4; margin: 0; }\n"
+    "body { margin: 0; padding: 0; background: #e0e0e0; font-family: 'Noto"
+    " Sans Gujarati', sans-serif; font-size: 8.5pt; line-height: 1.3;"
+    " -webkit-print-color-adjust: exact !important; print-color-adjust: exact"
+    " !important; }\n"
+    ".a4-page { width: 210mm; height: 297mm; max-width: 100%; background:"
+    " white; margin: 10px auto; padding: 8mm 25mm 8mm 10mm; box-sizing:"
+    " border-box; box-shadow: 0 0 10px rgba(0,0,0,0.2); overflow: hidden;"
+    " position: relative; page-break-after: always; break-after: page; }\n"
+  
