@@ -12,7 +12,7 @@ html = (
     '@page{size:210mm 297mm;margin:0}'
     '*{box-sizing:border-box}'
     'html,body{margin:0;padding:0;background:#fff;font-family:"Noto Sans Gujarati",sans-serif;font-size:8.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-    '.a4-page{width:210mm;height:296mm;padding:7mm 25mm 7mm 10mm;overflow:hidden;position:relative;break-inside:avoid;break-after:page}'
+    '.a4-page{width:210mm;height:295mm;padding:7mm 25mm 7mm 10mm;overflow:hidden;position:relative;break-inside:avoid;break-after:page}'
     '.a4-page:last-child{break-after:auto}'
     '.page-content{width:100%;padding-right:3mm;border-right:1px dashed #cbd5e1}'
     'table{border-collapse:collapse;width:100%;margin:4px 0;font-size:8pt}'
