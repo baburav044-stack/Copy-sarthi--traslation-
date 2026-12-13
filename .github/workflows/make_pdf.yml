@@ -8,11 +8,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-extra fontconfig && fc-cache -fv
       - run: pip install -q playwright && playwright install chromium
       - run: python3 make_pdf.py
       - run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add Final_Polity_Gujarati.pdf
-          git commit -m "Add exact A4 PDF" || true
+          git commit -m "Build PDF with Gujarati fonts" || true
           git push || true
