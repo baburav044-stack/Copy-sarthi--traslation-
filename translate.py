@@ -261,12 +261,58 @@ for page_num in range(1, total_pages + 1):
 
 css_text = (
     "@page { size: A4; margin: 0; }\n"
-    "body { margin: 0; padding: 0; background: #e0e0e0; font-family: 'Noto"
-    " Sans Gujarati', sans-serif; font-size: 8.5pt; line-height: 1.3;"
-    " -webkit-print-color-adjust: exact !important; print-color-adjust: exact"
-    " !important; }\n"
-    ".a4-page { width: 210mm; height: 297mm; max-width: 100%; background:"
-    " white; margin: 10px auto; padding: 8mm 25mm 8mm 10mm; box-sizing:"
-    " border-box; box-shadow: 0 0 10px rgba(0,0,0,0.2); overflow: hidden;"
+    "body { margin: 0; padding: 0; background: #e0e0e0;"
+    " font-family: 'Noto Sans Gujarati', sans-serif;"
+    " font-size: 8.5pt; line-height: 1.3;"
+    " -webkit-print-color-adjust: exact !important;"
+    " print-color-adjust: exact !important; }\n"
+    ".a4-page { width: 210mm; height: 297mm; max-width: 100%;"
+    " background: white; margin: 10px auto;"
+    " padding: 8mm 25mm 8mm 10mm; box-sizing: border-box;"
+    " box-shadow: 0 0 10px rgba(0,0,0,0.2); overflow: hidden;"
     " position: relative; page-break-after: always; break-after: page; }\n"
-  
+    ".page-content { width: 100%; padding-right: 3mm; box-sizing: border-box;"
+    " border-right: 1px dashed #cbd5e1; transform-origin: top left; }\n"
+    "h1, h2, h3, h4 { margin: 4px 0; color: #1a237e; }\n"
+    "p, ul, ol { margin: 2px 0; padding-left: 16px; }\n"
+    "table { border-collapse: collapse; width: 100%; margin: 5px 0; font-size: 8pt; }\n"
+    "th, td { border: 1px solid #444; padding: 3px 5px; text-align: left; vertical-align: top; }\n"
+    "th { background-color: #f0f4f8; font-weight: 700; }\n"
+    "@media print { body { background: none; } .a4-page { margin: 0; box-shadow: none; } }\n"
+)
+
+js_text = (
+    "window.onload = function() {\n"
+    "  document.querySelectorAll('.a4-page').forEach(page => {\n"
+    "    const content = page.querySelector('.page-content');\n"
+    "    const maxHeight = page.clientHeight - 25;\n"
+    "    let scale = 1.0;\n"
+    "    while (content.scrollHeight * scale > maxHeight && scale > 0.50) { scale -= 0.015; }\n"
+    "    if (scale < 1.0) {\n"
+    "      content.style.transform = 'scale(' + scale + ')';\n"
+    "      content.style.width = (100 / scale) + '%';\n"
+    "    }\n"
+    "  });\n"
+    "};\n"
+)
+
+font_url = "https://googleapis.com"
+o, c = chr(60), chr(62)
+doc = (
+    f"{o}!DOCTYPE html{c}\n{o}html lang=\"gu\"{c}\n{o}head{c}\n"
+    f"{o}meta charset=\"UTF-8\"{c}\n"
+    f"{o}meta name=\"viewport\" content=\"width=850\"{c}\n"
+    f"{o}title{c}Sarrthi IAS Polity Notes (ગુજરાતી){o}/title{c}\n"
+    f"{o}link href=\"{font_url}\" rel=\"stylesheet\"{c}\n"
+    f"{o}style{c}\n{css_text}{o}/style{c}\n{o}/head{c}\n{o}body{c}\n"
+)
+for page_num in range(1, total_pages + 1):
+    hf = f"pages_html/page_{page_num:03d}.html"
+    if os.path.exists(hf):
+        with open(hf, "r", encoding="utf-8") as pf:
+            doc += pf.read()
+doc += f"{o}script{c}\n{js_text}{o}/script{c}\n{o}/body{c}\n{o}/html{c}\n"
+
+with open("Final_Polity_Gujarati.html", "w", encoding="utf-8") as f:
+    f.write(doc)
+print("કામ પૂર્ણ! Final_Polity_Gujarati.html તૈયાર છે.", flush=True)
