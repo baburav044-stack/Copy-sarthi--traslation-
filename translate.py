@@ -8,11 +8,15 @@ import time
 from PIL import Image
 import requests
 
+_sl = os.environ.get("KEY_SLICE", "")
 API_KEYS = [
     k.strip()
     for k in os.environ.get("GEMINI_API_KEYS", "").split(",")
     if k.strip()
 ]
+if ":" in _sl:
+    _a, _b = [int(x) if x else None for x in _sl.split(":")]
+    API_KEYS = API_KEYS[_a:_b]
 if not API_KEYS:
   raise RuntimeError(
       "GEMINI_API_KEYS secret મળ્યું નથી! GitHub Codespaces secrets તપાસો."
@@ -164,7 +168,9 @@ def embed_cropped_diagrams(html_text, raw_response, img_path, page_num):
   return clean_html
 
 
-for page_num in range(1, total_pages + 1):
+_sp = int(os.environ.get("START_PAGE", "1"))
+_ep = int(os.environ.get("END_PAGE", str(total_pages)))
+for page_num in range(_sp, min(_ep, total_pages) + 1):
   html_file = f"pages_html/page_{page_num:03d}.html"
   if os.path.exists(html_file) and os.path.getsize(html_file) > 500:
     print(f"[Page {page_num}/{total_pages}] પહેલેથી તૈયાર છે.", flush=True)
@@ -311,7 +317,9 @@ doc = (
     f"{o}link href=\"{font_url}\" rel=\"stylesheet\"{c}\n"
     f"{o}style{c}\n{css_text}{o}/style{c}\n{o}/head{c}\n{o}body{c}\n"
 )
-for page_num in range(1, total_pages + 1):
+_sp = int(os.environ.get("START_PAGE", "1"))
+_ep = int(os.environ.get("END_PAGE", str(total_pages)))
+for page_num in range(_sp, min(_ep, total_pages) + 1):
     hf = f"pages_html/page_{page_num:03d}.html"
     if os.path.exists(hf):
         with open(hf, "r", encoding="utf-8") as pf:
