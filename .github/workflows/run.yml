@@ -20,4 +20,4 @@ jobs:
           git config user.email "actions@github.com"
           git add pages_html diagrams Final_Polity_Gujarati.html 2>/dev/null || true
           git commit -m "Save translated pages" || true
-          git push || true
+          git pull --rebase --autostash && git push || true

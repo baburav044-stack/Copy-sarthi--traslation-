@@ -48,7 +48,7 @@ if not pdf_files:
   raise FileNotFoundError(
       "ફોલ્ડરમાં કોઈ PDF મળી નથી! પહેલા PDF અપલોડ કરો."
   )
-PDF_PATH = pdf_files[0]
+PDF_PATH = "Polity Merged Notes.pdf"
 
 for folder in ("pages_img", "pages_txt", "pages_html", "diagrams"):
   os.makedirs(folder, exist_ok=True)
@@ -258,7 +258,7 @@ for page_num in range(1, total_pages + 1):
   if page_num % 10 == 0:
       demo = "".join(open(f"pages_html/page_{n:03d}.html", encoding="utf-8").read() for n in range(1, page_num + 1) if os.path.exists(f"pages_html/page_{n:03d}.html"))
       open("Demo_Preview.html", "w", encoding="utf-8").write(demo)
-      for cmd in (["git", "config", "user.name", "github-actions"], ["git", "config", "user.email", "actions@github.com"], ["git", "add", "pages_html", "diagrams", "Demo_Preview.html"], ["git", "commit", "-m", f"Progress {page_num}"], ["git", "push"]):
+      for cmd in (["git", "config", "user.name", "github-actions"], ["git", "config", "user.email", "actions@github.com"], ["git", "add", "pages_html", "diagrams", "Demo_Preview.html"], ["git", "commit", "-m", f"Progress {page_num}"], ["git", "pull", "--rebase", "--autostash"], ["git", "push"]):
           subprocess.run(cmd)
   if os.path.exists(img_path):
     os.remove(img_path)
