@@ -116,7 +116,7 @@ def call_gemini_api(img_path, prompt_text):
       }],
       "generationConfig": {"temperature": 0.0},
   }
-  resp = requests.post(url, headers=headers, json=payload, timeout=60)
+  resp = requests.post(url, headers=headers, json=payload, timeout=150)
   if resp.status_code == 429:
     raise Exception("RATE_LIMIT_429")
   if resp.status_code != 200:
