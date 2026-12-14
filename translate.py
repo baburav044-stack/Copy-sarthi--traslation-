@@ -22,7 +22,7 @@ if not API_KEYS:
       "GEMINI_API_KEYS secret મળ્યું નથી! GitHub Codespaces secrets તપાસો."
   )
 
-MODELS = ["gemini-3.8-flash", "gemini-3.5-flash"]
+MODELS = ["gemini-3.0-flash", "gemini-3.5-flash"]
 API_BASE = "https"+chr(58)+chr(47)*2+"generativelanguage"+chr(46)+"googleapis"+chr(46)+"com"+chr(47)+"v1beta"+chr(47)+"models"
 current_key_idx = 0
 current_model_idx = 0
@@ -261,7 +261,7 @@ for page_num in range(_sp, min(_ep, total_pages) + 1):
       rotate_resources(switch_model=("429" in err_msg or "503" in err_msg))
       time.sleep(2)
 
-  if page_num % 10 == 0:
+  if page_num % 2 == 0:
       demo = "".join(open(f"pages_html/page_{n:03d}.html", encoding="utf-8").read() for n in range(1, page_num + 1) if os.path.exists(f"pages_html/page_{n:03d}.html"))
       open("Demo_Preview.html", "w", encoding="utf-8").write(demo)
       for cmd in (["git", "config", "user.name", "github-actions"], ["git", "config", "user.email", "actions@github.com"], ["git", "add", "pages_html", "diagrams", "Demo_Preview.html"], ["git", "commit", "-m", f"Progress {page_num}"], ["git", "pull", "--rebase", "--autostash"], ["git", "push"]):
