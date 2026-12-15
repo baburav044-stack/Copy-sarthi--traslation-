@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.goto("file://" + os.path.abspath("print_ready.html"), wait_until="networkidle")
     page.evaluate("fitAll()")
     page.pdf(
-        path="Final_Polity_Gujarati_LargeFont.pdf",
+        path="Final_Polity_Gujarati.pdf",
         width="210mm",
         height="297mm",
         margin={"top": "0mm", "right": "0mm", "bottom": "0mm", "left": "0mm"},
