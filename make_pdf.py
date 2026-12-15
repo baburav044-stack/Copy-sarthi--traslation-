@@ -11,11 +11,11 @@ html = (
     '<style>'
     '@page{size:210mm 297mm;margin:0}'
     '*{box-sizing:border-box}'
-    'html,body{margin:0;padding:0;background:#fff;font-family:"Noto Sans Gujarati",sans-serif;font-size:8.5pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    'html,body{margin:0;padding:0;background:#fff;font-family:"Noto Sans Gujarati",sans-serif;font-size:9.5pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     '.a4-page{width:210mm;height:295mm;padding:7mm 25mm 7mm 10mm;overflow:hidden;position:relative;break-inside:avoid;break-after:page}'
     '.a4-page:last-child{break-after:auto}'
     '.page-content{width:100%;padding-right:3mm;border-right:1px dashed #cbd5e1}'
-    'table{border-collapse:collapse;width:100%;margin:4px 0;font-size:8pt}'
+    'table{border-collapse:collapse;width:100%;margin:4px 0;font-size:8.8pt}'
     'th,td{border:1px solid #444;padding:3px 5px;text-align:left;vertical-align:top}'
     '</style></head><body>' + body +
     '<script>'
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     page.goto("file://" + os.path.abspath("print_ready.html"), wait_until="networkidle")
     page.evaluate("fitAll()")
     page.pdf(
-        path="Final_Polity_Gujarati.pdf",
+        path="Final_Polity_Gujarati_LargeFont.pdf",
         width="210mm",
         height="297mm",
         margin={"top": "0mm", "right": "0mm", "bottom": "0mm", "left": "0mm"},
