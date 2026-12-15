@@ -22,7 +22,7 @@ if not API_KEYS:
       "GEMINI_API_KEYS secret મળ્યું નથી! GitHub Codespaces secrets તપાસો."
   )
 
-MODELS = ["gemini-3.0-flash", "gemini-3.5-flash"]
+MODELS = ["gemini-3.8-flash", "gemini-3.5-flash"]
 API_BASE = "https"+chr(58)+chr(47)*2+"generativelanguage"+chr(46)+"googleapis"+chr(46)+"com"+chr(47)+"v1beta"+chr(47)+"models"
 current_key_idx = 0
 current_model_idx = 0
