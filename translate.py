@@ -52,7 +52,7 @@ if not pdf_files:
   raise FileNotFoundError(
       "ફોલ્ડરમાં કોઈ PDF મળી નથી! પહેલા PDF અપલોડ કરો."
   )
-PDF_PATH = "Polity Merged Notes.pdf"
+PDF_PATH = pdf_files[0]
 
 for folder in ("pages_img", "pages_txt", "pages_html", "diagrams"):
   os.makedirs(folder, exist_ok=True)
@@ -65,8 +65,8 @@ print(
 )
 
 SYSTEM_PROMPT = (
-    "You are an expert UPSC/GPSC Indian Polity translator and precision HTML"
-    " layout designer.\nTranslate the provided English Polity page (given as"
+    "You are an expert UPSC/GPSC Science and Technology translator and precision HTML"
+    " layout designer.\nTranslate the provided English Science and Technology page (given as"
     " both a 250-DPI image and extracted digital text) into 100% accurate,"
     " formal administrative Gujarati while preserving the EXACT layout,"
     " headings, tables, callout boxes, and 1-to-1 single A4 page"
@@ -74,15 +74,15 @@ SYSTEM_PROMPT = (
     " EVERY SINGLE word, heading, bullet point, Constitutional Article,"
     " Amendment number, Supreme Court case name, committee name, year,"
     " percentage, and footnote. Do NOT summarize or skip anything.\n2. ENGLISH"
-    " POLITY KEYWORDS IN BRACKETS: Write the exact English term in brackets"
+    " SCI-TECH KEYWORDS IN BRACKETS: Write the exact English term in brackets"
     " right next to important Gujarati terms. Examples: મૂળભૂત અધિકારો"
     " (Fundamental Rights), ન્યાયિક સમીક્ષા (Judicial Review), સંઘવાદ"
     " (Federalism), કેશવાનંદ ભારતી કેસ (Kesavananda Bharati Case, 1973).\n3."
     " ZERO HTML/SVG DIAGRAMS - AUTO CROP PLACEHOLDERS ONLY:\n   - NEVER draw or"
     " code any flowchart, mind-map, hub-and-spoke, pyramid, or infographic"
     " using HTML/CSS/SVG.\n   - Translate normal text tables into clean HTML"
-    " table tags.\n   - For visual diagrams, flowcharts, or mind-maps, place"
-    " [[DIAGRAM_1]], [[DIAGRAM_2]] in the exact spot in HTML, and at the very"
+    " table tags.\n   - Completely IGNORE and SKIP all visual diagrams, flowcharts, watermarks (Dr. Amit Academy), and images. Do NOT place any"
+    " [[DIAGRAM]] tags and do NOT output"
     " end of your response output normalized 0-1000 coordinates [ymin, xmin,"
     " ymax, xmax] in JSON:\n     DIAGRAM_BOXES: {"
     '"DIAGRAM_1": [120, 80, 450, 920]}\n     (If no diagrams: DIAGRAM_BOXES:'
